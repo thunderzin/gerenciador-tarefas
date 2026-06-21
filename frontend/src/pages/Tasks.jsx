@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../services/api';
+import { useIsMobile } from '../hooks/useMediaQuery';
 
 const QUADRANTS = [
   { id: 1, label: 'Fazer agora', sub: 'Urgente + Importante', color: '#ef4444', light: '#fef2f2', dot: '#ef4444' },
@@ -69,6 +70,8 @@ export default function Tasks() {
 
   const { user, logout } = useAuth();
   const notifyIntervalsRef = useRef({});
+  const isMobile = useIsMobile();
+  const s = getStyles(isMobile);
 
   useEffect(() => {
     fetchTasks();
@@ -370,7 +373,7 @@ export default function Tasks() {
                       <p style={s.quadrantEmpty}>Nenhuma tarefa</p>
                     ) : (
                       qtasks.map((task) => (
-                        <TaskCard key={task.id} task={task} color={q.color} onToggle={handleToggle} onDelete={handleDelete} onFocus={startFocus} onExport={exportToIcs} onGoogleCal={buildGoogleCalendarUrl} isFocused={focusTask?.id === task.id} />
+                        <TaskCard key={task.id} task={task} color={q.color} s={s} isMobile={isMobile} onToggle={handleToggle} onDelete={handleDelete} onFocus={startFocus} onExport={exportToIcs} onGoogleCal={buildGoogleCalendarUrl} isFocused={focusTask?.id === task.id} />
                       ))
                     )}
                   </div>
@@ -382,7 +385,7 @@ export default function Tasks() {
               <div style={s.doneSection}>
                 <p style={s.doneLabel}>CONCLUÍDAS ({done.length})</p>
                 {done.map((task) => (
-                  <TaskCard key={task.id} task={task} color="#9ca3af" onToggle={handleToggle} onDelete={handleDelete} onFocus={() => {}} onExport={exportToIcs} onGoogleCal={buildGoogleCalendarUrl} isFocused={false} />
+                  <TaskCard key={task.id} task={task} color="#9ca3af" s={s} isMobile={isMobile} onToggle={handleToggle} onDelete={handleDelete} onFocus={() => {}} onExport={exportToIcs} onGoogleCal={buildGoogleCalendarUrl} isFocused={false} />
                 ))}
               </div>
             )}
@@ -395,7 +398,7 @@ export default function Tasks() {
   );
 }
 
-const TaskCard = ({ task, color, onToggle, onDelete, onFocus, onExport, onGoogleCal, isFocused }) => {
+const TaskCard = ({ task, color, s, isMobile, onToggle, onDelete, onFocus, onExport, onGoogleCal, isFocused }) => {
   const [hover, setHover] = useState(false);
   const [showCalMenu, setShowCalMenu] = useState(false);
   return (
@@ -424,7 +427,7 @@ const TaskCard = ({ task, color, onToggle, onDelete, onFocus, onExport, onGoogle
             📅
           </button>
           {showCalMenu && (
-            <div style={s.calMenu}>
+            <div style={{ ...s.calMenu, ...(isMobile ? { right: 'auto', left: 0 } : {}) }}>
               <a href={onGoogleCal(task)} target="_blank" rel="noreferrer" style={s.calMenuItem}>
                 Google Calendar
               </a>
@@ -440,58 +443,100 @@ const TaskCard = ({ task, color, onToggle, onDelete, onFocus, onExport, onGoogle
   );
 };
 
-const s = {
+const getStyles = (isMobile) => ({
   page: { minHeight: '100vh', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif' },
-  toast: { position: 'fixed', top: '1.5rem', right: '1.5rem', padding: '0.9rem 1.4rem', borderRadius: '12px', fontWeight: '500', fontSize: '0.9rem', zIndex: 999, boxShadow: '0 8px 30px rgba(0,0,0,0.12)' },
+  toast: {
+    position: 'fixed',
+    top: isMobile ? '0.75rem' : '1.5rem',
+    right: isMobile ? '0.75rem' : '1.5rem',
+    left: isMobile ? '0.75rem' : 'auto',
+    padding: '0.9rem 1.4rem',
+    borderRadius: '12px',
+    fontWeight: '500',
+    fontSize: '0.9rem',
+    zIndex: 999,
+    boxShadow: '0 8px 30px rgba(0,0,0,0.12)',
+  },
   tSuccess: { backgroundColor: '#d1fae5', color: '#065f46' },
   tReminder: { backgroundColor: '#fef3c7', color: '#92400e' },
   tError: { backgroundColor: '#fee2e2', color: '#991b1b' },
   tInfo: { backgroundColor: '#f3f4f6', color: '#111' },
-  header: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1.2rem 2rem', backgroundColor: 'rgba(255,255,255,0.85)', backdropFilter: 'blur(12px)', position: 'sticky', top: 0, zIndex: 10, borderBottom: '1px solid #e8e8e8' },
+  header: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: isMobile ? '1rem 1.1rem' : '1.2rem 2rem',
+    backgroundColor: 'rgba(255,255,255,0.85)',
+    backdropFilter: 'blur(12px)',
+    position: 'sticky',
+    top: 0,
+    zIndex: 10,
+    borderBottom: '1px solid #e8e8e8',
+  },
   headerLeft: { display: 'flex', alignItems: 'center', gap: '0.6rem' },
   logo: { fontSize: '1.3rem', color: '#111' },
   logoText: { fontWeight: '800', fontSize: '1.1rem', color: '#111', letterSpacing: '-0.02em' },
-  headerRight: { display: 'flex', alignItems: 'center', gap: '1rem' },
-  greeting: { color: '#999', fontSize: '0.9rem' },
+  headerRight: { display: 'flex', alignItems: 'center', gap: isMobile ? '0.6rem' : '1rem' },
+  greeting: { color: '#999', fontSize: '0.9rem', display: isMobile ? 'none' : 'inline' },
   logoutBtn: { padding: '0.4rem 1rem', borderRadius: '20px', border: '1px solid #e0e0e0', backgroundColor: 'white', cursor: 'pointer', fontSize: '0.85rem', color: '#666' },
-  main: { maxWidth: '900px', margin: '0 auto', padding: '2rem 1rem' },
+  main: { maxWidth: '900px', margin: '0 auto', padding: isMobile ? '1.25rem 0.85rem' : '2rem 1rem' },
   hero: { marginBottom: '1.5rem' },
-  heroTitle: { fontSize: '2.2rem', fontWeight: '800', color: '#111', margin: '0 0 0.3rem', letterSpacing: '-0.03em' },
+  heroTitle: { fontSize: isMobile ? '1.5rem' : '2.2rem', fontWeight: '800', color: '#111', margin: '0 0 0.3rem', letterSpacing: '-0.03em' },
   heroSub: { color: '#aaa', fontSize: '0.9rem', margin: 0, textTransform: 'capitalize' },
-  pomodoroCard: { borderRadius: '16px', padding: '1.2rem 1.5rem', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' },
+  pomodoroCard: {
+    borderRadius: '16px',
+    padding: isMobile ? '1rem 1.1rem' : '1.2rem 1.5rem',
+    marginBottom: '1.5rem',
+    display: 'flex',
+    flexDirection: isMobile ? 'column' : 'row',
+    alignItems: isMobile ? 'stretch' : 'center',
+    justifyContent: 'space-between',
+    gap: isMobile ? '0.75rem' : '1rem',
+  },
   pomodoroLeft: { flex: 1 },
   pomodoroLabel: { color: 'rgba(255,255,255,0.5)', fontSize: '0.75rem', fontWeight: '700', margin: '0 0 0.2rem', textTransform: 'uppercase', letterSpacing: '0.08em' },
   pomodoroTask: { color: 'white', fontWeight: '600', fontSize: '1rem', margin: 0 },
-  pomodoroCenter: { flex: 1, textAlign: 'center' },
-  pomodoroTimer: { color: 'white', fontSize: '2.5rem', fontWeight: '800', margin: 0, letterSpacing: '-0.02em' },
-  pomodoroRight: { display: 'flex', gap: '0.5rem' },
+  pomodoroCenter: { flex: 1, textAlign: isMobile ? 'left' : 'center' },
+  pomodoroTimer: { color: 'white', fontSize: isMobile ? '2rem' : '2.5rem', fontWeight: '800', margin: 0, letterSpacing: '-0.02em' },
+  pomodoroRight: { display: 'flex', gap: '0.5rem', justifyContent: isMobile ? 'flex-end' : 'flex-start' },
   pomodoroBtn: { width: '40px', height: '40px', borderRadius: '50%', border: '2px solid rgba(255,255,255,0.3)', backgroundColor: 'transparent', color: 'white', cursor: 'pointer', fontSize: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'center' },
   addBtn: { display: 'block', width: '100%', padding: '0.9rem', borderRadius: '14px', border: '2px dashed #d0d0d0', backgroundColor: 'rgba(255,255,255,0.7)', cursor: 'pointer', fontSize: '0.95rem', color: '#aaa', marginBottom: '1rem', backdropFilter: 'blur(8px)' },
-  formCard: { backgroundColor: 'white', borderRadius: '16px', padding: '1.5rem', marginBottom: '1.5rem', boxShadow: '0 4px 24px rgba(0,0,0,0.08)', border: '1px solid #f0f0f0' },
+  formCard: { backgroundColor: 'white', borderRadius: '16px', padding: isMobile ? '1.1rem' : '1.5rem', marginBottom: '1.5rem', boxShadow: '0 4px 24px rgba(0,0,0,0.08)', border: '1px solid #f0f0f0' },
   form: { display: 'flex', flexDirection: 'column', gap: '1rem' },
   input: { padding: '0.75rem 1rem', borderRadius: '10px', border: '1px solid #e8e8e8', fontSize: '0.95rem', outline: 'none', backgroundColor: '#fafafa', width: '100%', boxSizing: 'border-box' },
   aiBtn: { padding: '0.7rem 1rem', borderRadius: '10px', border: '1.5px solid #111', backgroundColor: 'white', color: '#111', fontSize: '0.85rem', fontWeight: '700', cursor: 'pointer', width: '100%' },
   aiBtnLoading: { opacity: 0.5, cursor: 'default' },
   fieldLabel: { fontSize: '0.72rem', color: '#aaa', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.5rem' },
-  quadrantGrid: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' },
+  quadrantGrid: { display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: '0.5rem' },
   quadrantBtn: { display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.6rem 0.8rem', borderRadius: '10px', border: '1.5px solid', cursor: 'pointer', fontSize: '0.85rem', fontWeight: '500', transition: 'all 0.15s' },
   quadrantDot: { width: '7px', height: '7px', borderRadius: '50%', flexShrink: 0 },
   quadrantLabel: { fontSize: '0.82rem' },
-  row: { display: 'flex', gap: '0.75rem' },
+  row: { display: 'flex', flexDirection: isMobile ? 'column' : 'row', gap: '0.75rem' },
   fieldGroup: { display: 'flex', flexDirection: 'column', gap: '0.3rem', flex: 1 },
   submitBtn: { padding: '0.85rem', borderRadius: '12px', border: 'none', background: '#111', color: 'white', fontSize: '0.95rem', fontWeight: '700', cursor: 'pointer', letterSpacing: '-0.01em' },
-  matrix: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.5rem' },
-  quadrant: { backgroundColor: 'white', borderRadius: '16px', padding: '1.2rem', boxShadow: '0 2px 12px rgba(0,0,0,0.06)', border: '1px solid #f0f0f0' },
+  matrix: { display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: isMobile ? '0.85rem' : '1rem', marginBottom: '1.5rem' },
+  quadrant: { backgroundColor: 'white', borderRadius: '16px', padding: isMobile ? '1rem' : '1.2rem', boxShadow: '0 2px 12px rgba(0,0,0,0.06)', border: '1px solid #f0f0f0' },
   quadrantHeader: { display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '1rem' },
   quadrantTitle: { fontSize: '0.9rem', fontWeight: '700', margin: 0 },
   quadrantSub: { fontSize: '0.7rem', color: '#bbb', margin: 0 },
   quadrantCount: { marginLeft: 'auto', fontSize: '0.8rem', color: '#ccc', fontWeight: '700' },
   quadrantEmpty: { fontSize: '0.82rem', color: '#ddd', textAlign: 'center', padding: '1rem 0' },
-  taskCard: { borderRadius: '10px', padding: '0.7rem 0.8rem', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.6rem', backgroundColor: '#fafafa', border: '1px solid #f0f0f0', transition: 'all 0.15s' },
+  taskCard: {
+    borderRadius: '10px',
+    padding: isMobile ? '0.65rem 0.7rem' : '0.7rem 0.8rem',
+    marginBottom: '0.5rem',
+    display: 'flex',
+    alignItems: 'center',
+    gap: isMobile ? '0.45rem' : '0.6rem',
+    backgroundColor: '#fafafa',
+    border: '1px solid #f0f0f0',
+    transition: 'all 0.15s',
+    flexWrap: 'wrap',
+  },
   taskCardHover: { boxShadow: '0 4px 16px rgba(0,0,0,0.08)', transform: 'translateY(-1px)', backgroundColor: 'white' },
   check: { width: '20px', height: '20px', borderRadius: '50%', border: '2px solid', backgroundColor: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
-  taskBody: { flex: 1, minWidth: 0 },
-  taskTitle: { margin: 0, fontSize: '0.88rem', fontWeight: '500', color: '#222', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
+  taskBody: { flex: 1, minWidth: isMobile ? '100%' : 0, order: isMobile ? 1 : 0 },
+  taskTitle: { margin: 0, fontSize: '0.88rem', fontWeight: '500', color: '#222', whiteSpace: isMobile ? 'normal' : 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
   taskDesc: { margin: '0.15rem 0 0', fontSize: '0.78rem', color: '#bbb' },
   taskTime: { margin: '0.2rem 0 0', fontSize: '0.75rem', fontWeight: '600' },
   focusBtn: { background: 'none', border: '1px solid', borderRadius: '6px', cursor: 'pointer', padding: '0.2rem 0.4rem', fontSize: '0.8rem', flexShrink: 0 },
@@ -501,4 +546,4 @@ const s = {
   doneSection: { marginTop: '1.5rem' },
   doneLabel: { fontSize: '0.72rem', fontWeight: '700', color: '#ccc', letterSpacing: '0.08em', marginBottom: '0.75rem', textTransform: 'uppercase' },
   empty: { textAlign: 'center', color: '#ccc', marginTop: '3rem', fontSize: '0.95rem' },
-};
+});
