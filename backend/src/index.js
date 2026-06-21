@@ -15,7 +15,7 @@ app.use(helmet());
 app.use(cors({
   origin: [
     'http://localhost:5173',
-    /\.vercel\.app$/,
+    'https://gerenciador-tarefas-green.vercel.app',
   ]
 }));
 app.use(express.json());
